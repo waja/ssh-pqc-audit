@@ -1,0 +1,102 @@
+# Existing tooling evaluation
+
+**Status:** source-based evaluation, 2026-12-11. Functional interoperability tests against controlled SSH endpoints are still required before selecting a runtime dependency.
+
+## Scope and terminology
+
+The project targets unauthenticated, externally observable SSH server behavior. “Unauthenticated” means that no user credentials or private keys are supplied. It does not mean that every client must disconnect before sending an SSH service or credential-free `none` authentication request.
+
+Keep these observations separate:
+
+- **Advertised:** an algorithm appears in the server's `SSH_MSG_KEXINIT` proposal.
+- **Selected:** an algorithm is chosen for a particular client proposal and server proposal.
+- **Proved:** a key-exchange completes far enough to verify the server's signature over the exchange hash.
+- **Presented key:** the server sends a public host-key blob. This alone does not establish that the signature was valid.
+
+RFC 4253 defines the KEXINIT name-lists and their negotiation. A server's advertised list is not the same thing as the algorithm a particular client will select.
+
+## Candidate comparison
+
+### `pqcscan` from Anvil Secure `pqcutils`
+
+- **Current release:** `pqcscan` 0.8.0 (2025-11-08). The repository's current manifest still identifies 0.8.0.
+- **Platforms and installation:** Rust; binary releases for Linux, macOS, and Windows; can also be built with Cargo.
+- **License:** BSD (see upstream repository).
+- **SSH coverage:** connects to a target, exchanges identification strings, reads the server's `SSH_MSG_KEXINIT`, and classifies the advertised KEX algorithms using an embedded JSON registry. The registry includes standardized OpenSSH hybrids such as `mlkem768x25519-sha256`, `sntrup761x25519-sha512`, and `sntrup761x25519-sha512@openssh.com`, as well as experimental OQS names.
+- **Important limitation:** the SSH result model contains the PQC and non-PQC KEX lists, but not the server's host-key algorithm list, despite parsing that list from KEXINIT. It does not perform a key exchange, retrieve a host key, or verify a host-key signature. It therefore measures advertisement only, not successful negotiation.
+- **Structured output:** JSON scan files, plus HTML/CSV/XML report generation. The SSH result object has target, resolved address, error, PQC-supported flag, and PQC/non-PQC KEX lists. The schema is tied to the tool version; no separately versioned public schema contract was found.
+- **Timeouts and errors:** the SSH implementation uses a 5-second identification-string timeout and a 10-second KEXINIT read timeout; connection timeout is configurable. A source-level concern: a KEXINIT read/parse failure is logged, but the final SSH result is still emitted with `error: null` and empty algorithm lists. Consumers could mistake an incomplete probe for a server with no PQC algorithms. The current reader also parses the first socket read as a complete KEXINIT packet, so packet fragmentation deserves a controlled test.
+- **Authentication:** no user authentication or credentials; it stops after reading KEXINIT.
+- **Assessment:** useful as a small independent KEX-advertisement cross-check and for batch inventory. Not sufficient as the primary source of SSH evidence, because it omits host-key offers and does not prove a KEX or signature.
+
+Upstream: [pqcutils](https://github.com/anvilsecure/pqcutils), [pqcscan README](https://github.com/anvilsecure/pqcutils/blob/main/pqcscan/README.md), [SSH scanner implementation](https://github.com/anvilsecure/pqcutils/blob/main/pqcscan/src/ssh.rs), [release 0.8.0](https://github.com/anvilsecure/pqcutils/releases/tag/0.8.0).
+
+### `ssh-audit`
+
+- **Current release:** stable release 3.9.0 (2026-07-04); the upstream development branch identifies itself as 3.9.1-dev.
+- **Platforms and installation:** Python; upstream documents Linux and Windows, with PyPI, Docker, Snap, and source installation. The development README lists Python 3.10–3.15; the latest stable release notes explicitly add Python 3.14, so Python 3.15 support should be treated as development-branch support until released.
+- **License:** MIT.
+- **SSH coverage:** parses server KEXINIT and reports KEX, host-key, cipher, MAC, compression, and banner information. Its algorithm database includes current OpenSSH hybrid KEX names such as `mlkem768x25519-sha256`, `sntrup761x25519-sha512`, `mlkem768nistp256-sha256`, and `mlkem1024nistp384-sha384`, plus several ML-DSA host-key names.
+- **Host-key probing:** it reconnects and performs key exchanges to retrieve public host keys for supported host-key types, allowing it to report key sizes and fingerprints. However, the current host-key test table does not include ML-DSA host-key types. Its host-key test also chooses the first server-advertised KEX from a fixed set that the tool itself implements; that is a probe-specific choice, not necessarily the KEX a particular OpenSSH client would negotiate. Its KEX implementation map does not include the PQ hybrid KEX algorithms, so a server that only permits a PQ hybrid KEX will not get the same host-key retrieval coverage.
+- **Structured output:** `-j` emits JSON. The schema includes banner, target, KEX and host-key offer arrays, cipher/MAC arrays, fingerprints, recommendations, and notes. JSON is useful, but there is no separate schema-version field; the project has changed JSON fields in past releases, so pin the tool version and test the parser.
+- **Timeouts and exit codes:** default connection/read timeout is 5 seconds and can be overridden. Exit codes: 0 clean, 1 connection error, 2 warning, 3 failure, -1 unknown error.
+- **Probe side effects:** standard server audit performs additional GEX and connection-rate checks. The rate test can be disabled with `--skip-rate-test`; use that flag for our conservative scanner. Do not use the explicit `--dheat` option: it performs a denial-of-service test and is out of scope.
+- **Authentication:** server audit is unauthenticated; it does not need user credentials.
+- **Assessment:** strongest ready-made baseline for algorithm offers, known-algorithm classification, policy information, and classical host-key fingerprints. It does not currently prove PQ hybrid KEX negotiation or retrieve ML-DSA host keys. It is a good optional external executable, not something to embed or treat as a stable library API.
+
+Upstream: [ssh-audit](https://github.com/jtesta/ssh-audit), [release 3.9.0](https://github.com/jtesta/ssh-audit/releases/tag/v3.9.0), [JSON output implementation](https://github.com/jtesta/ssh-audit/blob/master/src/ssh_audit/ssh_audit.py), [host-key tests](https://github.com/jtesta/ssh-audit/blob/master/src/ssh_audit/hostkeytest.py).
+
+### OpenSSH client utilities
+
+- **Availability and license:** OpenSSH is widely packaged across Linux, BSD, macOS, and Windows distributions; upstream uses a permissive BSD-style license.
+- **Local capability/configuration:** `ssh -Q kex` and `ssh -Q key` report algorithms supported by the local client, not the remote server. `ssh -G` reports the effective local client configuration for a destination.
+- **Remote observation:** `ssh -vvv` exposes the peer's KEXINIT proposal and, after negotiation, debug lines for the selected KEX and host-key algorithm. This is valuable as a reference implementation because the selected values come from a real OpenSSH negotiation using that client's actual preferences.
+- **Structured output:** debug output is human-oriented, not a stable machine-readable API. Parsing it in production would couple us to OpenSSH log wording and versions.
+- **Authentication and safety:** OpenSSH can complete key exchange without providing credentials, then fail at authentication. A controlled invocation can disable public-key, password, keyboard-interactive, and GSSAPI authentication and run in batch mode. It may still send a credential-free `none` authentication request. `ssh-keyscan` can collect public host keys without login, but does not enumerate KEX offers or tell us which KEX was selected.
+- **Assessment:** best reference for what a real OpenSSH client negotiates. Use it in functional tests and as an optional diagnostic, not as the source of the complete server offer inventory or as a parsed runtime API.
+
+References: [OpenSSH legacy options](https://www.openssh.org/legacy.html), [OpenBSD ssh_config manual](https://man.openbsd.org/ssh_config), [OpenSSH KEX implementation](https://github.com/openssh/openssh-portable/blob/master/kex.c).
+
+### `pqc` by Recursive Ascent
+
+- **Current release:** 0.3.0 (2026-12-08).
+- **Platforms and installation:** Rust; prebuilt macOS and Linux binaries for x86_64 and aarch64, Nix, or Cargo source build. The documented fleet collector supports Linux and macOS, not Windows.
+- **License:** MIT.
+- **SSH coverage:** broader than this project: local OpenSSH configuration and key inspection, fleet collection, plus active unauthenticated endpoint probes. The endpoint probe parses KEXINIT and records advertised KEX and host-key signature algorithms. It then performs a real key exchange for each of up to eight supported host-key types, verifies the server signature over the exchange hash, and closes before NEWKEYS. No authentication or credentials are sent.
+- **Important limitations:** the active probe implements a fixed subset of KEX methods: `mlkem768x25519-sha256`, Curve25519, and NIST P-256/P-384/P-521 ECDH. It does not currently implement every advertised SSH hybrid, including the SNTRUP and alternative ML-KEM/NIST hybrids. It skips certificate, security-key, and WebAuthn host-key types, and caps host-key types at eight. The evidence model records KEXINIT algorithms as advertised; the selected KEX used internally for its proof is not exposed as a separate selected-algorithm fact in the inspected source.
+- **Structured output and errors:** versioned JSON evidence, explicit coverage outcomes, timeouts, and a policy/reporting model. This is more mature than a simple scanner result, but its schema and policy model are designed for the broader `pqc` product.
+- **Assessment:** a serious overlapping alternative and a useful implementation reference, especially for signature verification and explicit coverage semantics. It is not a narrow drop-in dependency: it has a broad product scope and currently implements its own SSH probe. Before considering reuse, compare its policy assumptions and probe coverage with our narrower requirements.
+
+Upstream: [pqc](https://github.com/recursiveascent/pqc), [reference documentation](https://github.com/recursiveascent/pqc/blob/main/docs/reference.md), [SSH probe implementation](https://github.com/recursiveascent/pqc/blob/main/crates/pqc-core/src/collect/ssh.rs), [release 0.3.0](https://github.com/recursiveascent/pqc/releases/tag/v0.3.0).
+
+## Recommended minimal toolchain
+
+1. **Use `ssh-audit` as the initial offer inventory and algorithm-classification tool**, invoked as a pinned external executable with JSON output and `--skip-rate-test`. Treat its output as versioned input, validate it, and preserve the raw result for diagnostics.
+2. **Use OpenSSH as the negotiation reference** in controlled tests. Capture both the server's advertised proposal and the selected KEX/host-key algorithm for a fixed client configuration. Do not make debug-log parsing a production contract yet.
+3. **Keep `pqcscan` optional** as an independent advertisement cross-check, not a required runtime dependency.
+4. **Keep `pqc` as a reference/alternative under evaluation**, not as a dependency at this stage. Its broader inventory and policy scope would pull this project beyond SSH-only auditing.
+5. **Do not implement an SSH transport or KEX stack yet.** The current candidates can provide most of the baseline evidence. Revisit this only if controlled tests demonstrate that the required PQ-hybrid handshake proof cannot be obtained safely from an existing implementation.
+
+## Gaps to validate or fill
+
+- A machine-readable, versioned record that distinguishes each server-advertised algorithm from each algorithm selected by a defined client profile.
+- Actual PQ-hybrid SSH KEX completion and server-signature verification, covering at least `mlkem768x25519-sha256` and `sntrup761x25519-sha512`; test other hybrid names only where a real implementation exists.
+- Host-key offer versus presented key versus verified signature, including ML-DSA and hybrid host-key formats as implementations become available.
+- Explicit partial/failed coverage: timeout, malformed/fragmented KEXINIT, unsupported KEX, and no common algorithm must never be reported as “no PQC support”.
+- A bounded, predictable probe budget and documented connection count. Avoid denial-of-service or high-rate tests.
+- A controlled test matrix for OpenSSH, Dropbear, and at least one implementation with PQC KEX enabled; include servers with classical-only, hybrid-plus-classical, hybrid-only, and deliberately incompatible proposals.
+
+## Functional validation plan
+
+A first disposable-server smoke-test pipeline is now included in the repository:
+
+- `.ci/ssh/Dockerfile` uses Alpine 3.25; the entrypoint installs `openssh-server` when the container starts.
+- The entrypoint checks for OpenSSH 10.6p2, generates ephemeral host keys, validates the mounted server configuration, and verifies that the effective KEX list includes `mlkem768x25519-sha256`.
+- `.ci/ssh/sshd_config` is bind-mounted read-only. A generated test public key is mounted separately and copied into the test account's `authorized_keys`.
+- `scripts/test-ssh-container.sh` starts the service with Docker Compose, obtains its host key, and makes a real key-authenticated SSH connection that executes a short remote command.
+- The smoke test verifies that the runner's OpenSSH client supports `mlkem768x25519-sha256` and forces that KEX for the real connection. This proves an actual ML-KEM hybrid handshake.
+- No client configuration file is mounted or modified. The test uses `ssh -F /dev/null` and explicit options to avoid host-specific client configuration.
+
+The workflow is defined in `.github/workflows/ssh-container.yml`. Its push trigger also runs on feature branches, so the container test can be exercised before merge. GitHub's `pull_request` trigger will become available after the workflow exists on the base branch. Run the same smoke test locally with Docker and an OpenSSH client using `sh scripts/test-ssh-container.sh`.
+
+The conclusions above are based on upstream documentation and source inspection, not yet on live functional tests of the evaluated scanner tools. Before closing issue #2, validate those tools against local disposable SSH servers or endpoints explicitly authorized for testing. Record tool versions, exact commands, connection counts, JSON samples, and observed timeout/error behavior. No third-party systems should be scanned without authorization.

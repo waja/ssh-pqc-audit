@@ -72,6 +72,7 @@ Run the checks:
 ruff check .
 ruff format --check .
 pytest
+sh scripts/test-ssh-container.sh
 ```
 
 ## Dependency updates
@@ -96,3 +97,21 @@ The project uses Semantic Versioning (MAJOR.MINOR.PATCH).
 Early project setup. No scanner implementation or stable output schema exists
 yet. See the [open issues](https://github.com/waja/ssh-pqc-audit/issues) for the
 tool evaluation and implementation plan.
+
+
+## SSH integration test
+
+The CI pipeline starts a disposable Alpine 3.25 container with OpenSSH 10.6p2.
+The entrypoint installs the server when the container starts. The server
+configuration is bind-mounted from `.ci/ssh/sshd_config`, and the generated
+test public key is mounted separately at runtime.
+
+Run the same smoke test locally with Docker Compose and an OpenSSH client:
+
+```sh
+sh scripts/test-ssh-container.sh
+```
+
+The test checks that the runner's OpenSSH client supports `mlkem768x25519-sha256`,
+then forces that KEX for a real key-authenticated SSH connection and executes
+a command. This proves an actual ML-KEM hybrid key exchange, not just an advertised offer.

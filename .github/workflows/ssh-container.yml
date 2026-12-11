@@ -1,0 +1,27 @@
+name: SSH container integration
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - development
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ssh-container:
+    name: Alpine OpenSSH container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run SSH container smoke test
+        run: sh ./scripts/test-ssh-container.sh

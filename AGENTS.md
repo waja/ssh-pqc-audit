@@ -45,7 +45,11 @@ Run the repository checks documented in `README.md`:
 ruff check .
 ruff format --check .
 pytest
+sh scripts/test-ssh-container.sh
 ```
+
+The SSH container smoke test requires Docker Compose and a local OpenSSH client.
+It starts a disposable Alpine test server and removes it when the test finishes.
 
 Add focused tests for parsing, normalization, classification, and error handling
 when those components are introduced. Tests must not require access to public
