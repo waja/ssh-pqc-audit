@@ -38,7 +38,7 @@ print(f"ssh-audit: advertised KEX and Ed25519 host-key fingerprint match {profil
 
 # pqc: independently record KEXINIT offers and verify a host-key signature.
 result = load(pqc_path)
-observations = result["data"]["snapshot"]["observations"]
+observations = result["observations"]
 offers = [
     item["facts"]["selected"]
     for item in observations
