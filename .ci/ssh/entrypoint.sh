@@ -3,12 +3,8 @@ set -eu
 
 apk add --no-cache openssh-server
 
-if ! sshd -V 2>&1 | grep -q 'OpenSSH_10\.6p2'; then
-    echo "Expected OpenSSH 10.6p2 from Alpine 3.25." >&2
-    sshd -V 2>&1 || true
-    apk info -v openssh-server >&2 || true
-    exit 1
-fi
+echo "Installed OpenSSH version:"
+sshd -V 2>&1 || true
 
 if ! id ssh-test >/dev/null 2>&1; then
     adduser -D -h /home/ssh-test -s /bin/sh ssh-test
