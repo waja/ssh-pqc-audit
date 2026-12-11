@@ -90,8 +90,8 @@ Upstream: [pqc](https://github.com/recursiveascent/pqc), [reference documentatio
 
 A first disposable-server smoke-test pipeline is now included in the repository:
 
-- `.ci/ssh/Dockerfile` uses Alpine 3.25; the entrypoint installs `openssh-server` when the container starts.
-- The entrypoint checks for OpenSSH 10.6p2, generates ephemeral host keys, validates the mounted server configuration, and verifies that the effective KEX list includes `mlkem768x25519-sha256`.
+- `.ci/ssh/Dockerfile` uses Alpine 3.25; the entrypoint installs `openssh-server` from the Alpine 3.25 repositories when the container starts, without pinning an exact patch release.
+- The entrypoint reports the installed OpenSSH version, generates ephemeral host keys, and validates the mounted server configuration. It does not impose an exact version check; the real client-side handshake test validates the required ML-KEM capability.
 - `.ci/ssh/sshd_config` is bind-mounted read-only. A generated test public key is mounted separately and copied into the test account's `authorized_keys`.
 - `scripts/test-ssh-container.sh` starts the service with Docker Compose, obtains its host key, and makes a real key-authenticated SSH connection that executes a short remote command.
 - The smoke test verifies that the runner's OpenSSH client supports `mlkem768x25519-sha256` and forces that KEX for the real connection. This proves an actual ML-KEM hybrid handshake.
