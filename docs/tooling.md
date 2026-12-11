@@ -95,10 +95,15 @@ A first disposable-server smoke-test pipeline is now included in the repository:
 - `.ci/ssh/sshd_config` contains only an `Include /etc/ssh/sshd_config.d/*.conf` directive. The shared server settings are mounted as `00-common.conf`; the selected profile is mounted as `10-kex.conf` and contains only its `KexAlgorithms` override. All configuration files are read-only. A generated test public key is mounted separately and copied into the test account's `authorized_keys`.
 - `scripts/test-ssh-container.sh` runs two disposable server profiles with Docker Compose: the PQC-enabled profile and a classical-only profile.
 - The PQC-enabled profile must complete a key-authenticated connection with `mlkem768x25519-sha256` and execute a remote command.
-- The classical-only profile must reject an ML-KEM-only client proposal, then successfully negotiate `curve25519-sha256` and execute a remote command.
-- This validates both the positive and negative KEX paths against the same OpenSSH server version. It tests actual negotiation rather than relying only on the server's advertised offer.
+- The classical-only profile must reject an ML-KEM-only client proposal specifically because no matching key-exchange algorithm exists, then successfully negotiate `curve25519-sha256` and execute a remote command.
+- This validates actual negotiation rather than relying only on the server's advertised offer. Each profile is started in a separate container lifecycle; because OpenSSH is installed from the moving Alpine repository at startup, the test does not guarantee that both runs use an identical package build. The entrypoint logs the installed version for each run.
 - No client configuration file is mounted or modified. The test uses `ssh -F /dev/null` and explicit options to avoid host-specific client configuration.
 
-The workflow is defined in `.github/workflows/ssh-container.yml`. Its push trigger also runs on feature branches, so the container test can be exercised before merge. GitHub's `pull_request` trigger will become available after the workflow exists on the base branch. Run the same smoke test locally with Docker and an OpenSSH client using `sh scripts/test-ssh-container.sh`.
+The workflow is defined in `.github/workflows/ssh-container.yml`. Its push trigger also runs on feature branches, so the container test can be exercised before merge. GitHub's `pull_request` trigger runs the workflow from the PR's merge commit, including when the workflow is introduced by that PR. To run the same smoke test locally, install Docker Engine with the Docker Compose plugin and an OpenSSH client whose `ssh -Q kex` output includes `mlkem768x25519-sha256`, then run:
+
+```sh
+ssh -Q kex | grep -Fx mlkem768x25519-sha256
+sh scripts/test-ssh-container.sh
+```
 
 The conclusions above are based on upstream documentation and source inspection, not yet on live functional tests of the evaluated scanner tools. Before closing issue #2, validate those tools against local disposable SSH servers or endpoints explicitly authorized for testing. Record tool versions, exact commands, connection counts, JSON samples, and observed timeout/error behavior. No third-party systems should be scanned without authorization.
