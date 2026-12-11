@@ -38,6 +38,7 @@ output="$(
         -o KbdInteractiveAuthentication=no \
         -o StrictHostKeyChecking=yes \
         -o UserKnownHostsFile="$tmp_dir/known_hosts" \
+        -o GlobalKnownHostsFile=/dev/null \
         -o ConnectTimeout=5 \
         -o KexAlgorithms=curve25519-sha256 \
         -p "$SSH_TEST_PORT" \
