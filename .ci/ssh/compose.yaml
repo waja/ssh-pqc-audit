@@ -6,7 +6,9 @@ services:
     ports:
       - "127.0.0.1:${SSH_TEST_PORT:-2222}:22"
     volumes:
-      - ${SSH_TEST_SSHD_CONFIG:-./sshd_config}:/etc/ssh/sshd_config:ro
+      - ./sshd_config:/etc/ssh/sshd_config:ro
+      - ./sshd_config-common.conf:/etc/ssh/sshd_config.d/00-common.conf:ro
+      - ${SSH_TEST_KEX_CONFIG:-./sshd_config-pqc.conf}:/etc/ssh/sshd_config.d/10-kex.conf:ro
       - ${SSH_TEST_AUTHORIZED_KEYS:?Set SSH_TEST_AUTHORIZED_KEYS to a public-key file}:/run/ssh-test/authorized_keys:ro
     healthcheck:
       test: ["CMD-SHELL", "nc -z -w 1 127.0.0.1 22"]
