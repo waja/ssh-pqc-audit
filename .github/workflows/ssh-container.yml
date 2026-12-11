@@ -34,7 +34,7 @@ jobs:
 
           curl -fsSLo "$RUNNER_TEMP/pqcscan.tar.gz" \
             https://github.com/anvilsecure/pqcutils/releases/download/0.8.0/pqcscan-0.8.0-x86_64-unknown-linux-gnu.tar.gz
-          echo "4a1e5dac843be4c3812492f655c82d186bce733ac61c853a3a7244492b9573  $RUNNER_TEMP/pqcscan.tar.gz" | sha256sum --check
+          echo "4a1e5dac843be4c3812492f655c82d186bce733ac61c853fcebc0aae6134f0ab  $RUNNER_TEMP/pqcscan.tar.gz" | sha256sum --check
           mkdir "$RUNNER_TEMP/pqcscan"
           tar -xzf "$RUNNER_TEMP/pqcscan.tar.gz" -C "$RUNNER_TEMP/pqcscan"
           install -m 0755 "$(find "$RUNNER_TEMP/pqcscan" -type f -name pqcscan -print -quit)" /usr/local/bin/pqcscan
