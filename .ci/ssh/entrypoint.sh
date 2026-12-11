@@ -23,8 +23,6 @@ install -d -m 0700 -o ssh-test -g ssh-test /home/ssh-test/.ssh
 install -m 0600 -o ssh-test -g ssh-test \
     /run/ssh-test/authorized_keys /home/ssh-test/.ssh/authorized_keys
 
-passwd -l ssh-test >/dev/null 2>&1 || true
-
 ssh-keygen -A
 mkdir -p /run/sshd
 
