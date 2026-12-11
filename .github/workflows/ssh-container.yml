@@ -17,11 +17,42 @@ jobs:
   ssh-container:
     name: Alpine OpenSSH container
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run SSH container smoke test
+      - name: Run SSH negotiation smoke test
         run: sh ./scripts/test-ssh-container.sh
+
+      - name: Install pinned scanner tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/scanners"
+
+          curl -fsSLo "$RUNNER_TEMP/pqcscan.tar.gz" \
+            https://github.com/anvilsecure/pqcutils/releases/download/0.8.0/pqcscan-0.8.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "4a1e5dac843be4c3812492f655c82d186bce733ac61c853a3a7244492b9573  $RUNNER_TEMP/pqcscan.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/pqcscan"
+          tar -xzf "$RUNNER_TEMP/pqcscan.tar.gz" -C "$RUNNER_TEMP/pqcscan"
+          install -m 0755 "$(find "$RUNNER_TEMP/pqcscan" -type f -name pqcscan -print -quit)" /usr/local/bin/pqcscan
+
+          curl -fsSLo "$RUNNER_TEMP/pqc.tar.gz" \
+            https://github.com/recursiveascent/pqc/releases/download/v0.3.0/pqc-v0.3.0-x86_64-unknown-linux-musl.tar.gz
+          echo "a806ad6a8ada3ff9c92b1ac2c2e8b286d6a411cf91a130f079453ff6d6f639bb  $RUNNER_TEMP/pqc.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/pqc"
+          tar -xzf "$RUNNER_TEMP/pqc.tar.gz" -C "$RUNNER_TEMP/pqc"
+          install -m 0755 "$(find "$RUNNER_TEMP/pqc" -type f -name pqc -print -quit)" /usr/local/bin/pqc
+
+          python3 -m venv "$RUNNER_TEMP/ssh-audit-venv"
+          "$RUNNER_TEMP/ssh-audit-venv/bin/pip" install --disable-pip-version-check "ssh-audit==3.9.0"
+          echo "$RUNNER_TEMP/ssh-audit-venv/bin" >> "$GITHUB_PATH"
+
+          pqcscan --version
+          pqc --version
+          ssh-audit --version
+
+      - name: Run scanner interoperability tests
+        run: sh ./scripts/test-ssh-scanners.sh
