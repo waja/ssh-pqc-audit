@@ -14,10 +14,12 @@ export SSH_TEST_PORT="${SSH_TEST_PORT:-2222}"
 export SSH_TEST_AUTHORIZED_KEYS="$tmp_dir/authorized_keys"
 
 cleanup() {
-    docker compose -f "$compose_file" down --volumes --remove-orphans
+    docker compose -f "$compose_file" down --volumes --remove-orphans || true
     rm -rf "$tmp_dir"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 ssh-keygen -q -t ed25519 -N "" -C ssh-pqc-audit-ci -f "$tmp_dir/id_ed25519"
 cp "$tmp_dir/id_ed25519.pub" "$SSH_TEST_AUTHORIZED_KEYS"
