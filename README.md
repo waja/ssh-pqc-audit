@@ -112,7 +112,6 @@ Run the same smoke test locally with Docker Compose and an OpenSSH client:
 sh scripts/test-ssh-container.sh
 ```
 
-The test checks that the server offers `mlkem768x25519-sha256`, then makes
-a real key-authenticated SSH connection and executes a command. The first
-connection test pins a classical KEX for compatibility with the runner's SSH
-client; PQ-hybrid client negotiation is a separate follow-up test.
+The test checks that the runner's OpenSSH client supports `mlkem768x25519-sha256`,
+then forces that KEX for a real key-authenticated SSH connection and executes
+a command. This proves an actual ML-KEM hybrid key exchange, not just an advertised offer.
