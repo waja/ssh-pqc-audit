@@ -26,6 +26,12 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+if ! ssh -Q kex | grep -Fxq "mlkem768x25519-sha256"; then
+    echo "The test runner's OpenSSH client does not support mlkem768x25519-sha256." >&2
+    ssh -V >&2
+    exit 1
+fi
+
 ssh-keygen -q -t ed25519 -N "" -C ssh-pqc-audit-ci -f "$tmp_dir/id_ed25519"
 cp "$tmp_dir/id_ed25519.pub" "$SSH_TEST_AUTHORIZED_KEYS"
 
@@ -45,7 +51,7 @@ output="$(
         -o UserKnownHostsFile="$tmp_dir/known_hosts" \
         -o GlobalKnownHostsFile=/dev/null \
         -o ConnectTimeout=5 \
-        -o KexAlgorithms=curve25519-sha256 \
+        -o KexAlgorithms=mlkem768x25519-sha256 \
         -p "$SSH_TEST_PORT" \
         ssh-test@127.0.0.1 \
         'printf "ssh-test-ok\\n"'
