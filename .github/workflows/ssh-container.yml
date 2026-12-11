@@ -53,7 +53,7 @@ jobs:
 
           pqcscan --version
           pqc --version
-          ssh-audit --version
+          "$RUNNER_TEMP/ssh-audit-venv/bin/python" -c "from importlib.metadata import version; print(version('ssh-audit'))"
 
       - name: Run scanner interoperability tests
         run: sh ./scripts/test-ssh-scanners.sh
