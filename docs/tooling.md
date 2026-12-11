@@ -93,8 +93,10 @@ A first disposable-server smoke-test pipeline is now included in the repository:
 - `.ci/ssh/Dockerfile` uses Alpine 3.25; the entrypoint installs `openssh-server` from the Alpine 3.25 repositories when the container starts, without pinning an exact patch release.
 - The entrypoint reports the installed OpenSSH version, generates ephemeral host keys, and validates the mounted server configuration. It does not impose an exact version check; the real client-side handshake test validates the required ML-KEM capability.
 - `.ci/ssh/sshd_config` is bind-mounted read-only. A generated test public key is mounted separately and copied into the test account's `authorized_keys`.
-- `scripts/test-ssh-container.sh` starts the service with Docker Compose, obtains its host key, and makes a real key-authenticated SSH connection that executes a short remote command.
-- The smoke test verifies that the runner's OpenSSH client supports `mlkem768x25519-sha256` and forces that KEX for the real connection. This proves an actual ML-KEM hybrid handshake.
+- `scripts/test-ssh-container.sh` runs two disposable server profiles with Docker Compose: the PQC-enabled profile and a classical-only profile.
+- The PQC-enabled profile must complete a key-authenticated connection with `mlkem768x25519-sha256` and execute a remote command.
+- The classical-only profile must reject an ML-KEM-only client proposal, then successfully negotiate `curve25519-sha256` and execute a remote command.
+- This validates both the positive and negative KEX paths against the same OpenSSH server version. It tests actual negotiation rather than relying only on the server's advertised offer.
 - No client configuration file is mounted or modified. The test uses `ssh -F /dev/null` and explicit options to avoid host-specific client configuration.
 
 The workflow is defined in `.github/workflows/ssh-container.yml`. Its push trigger also runs on feature branches, so the container test can be exercised before merge. GitHub's `pull_request` trigger will become available after the workflow exists on the base branch. Run the same smoke test locally with Docker and an OpenSSH client using `sh scripts/test-ssh-container.sh`.
