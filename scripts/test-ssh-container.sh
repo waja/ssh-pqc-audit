@@ -1,0 +1,51 @@
+#!/bin/sh
+set -eu
+
+for command in docker ssh ssh-keygen ssh-keyscan; do
+    if ! command -v "$command" >/dev/null 2>&1; then
+        echo "Required command not found: $command" >&2
+        exit 1
+    fi
+done
+
+compose_file=".ci/ssh/compose.yaml"
+tmp_dir="$(mktemp -d)"
+export SSH_TEST_PORT="${SSH_TEST_PORT:-2222}"
+export SSH_TEST_AUTHORIZED_KEYS="$tmp_dir/authorized_keys"
+
+cleanup() {
+    docker compose -f "$compose_file" down --volumes --remove-orphans
+    rm -rf "$tmp_dir"
+}
+trap cleanup EXIT INT TERM
+
+ssh-keygen -q -t ed25519 -N "" -C ssh-pqc-audit-ci -f "$tmp_dir/id_ed25519"
+cp "$tmp_dir/id_ed25519.pub" "$SSH_TEST_AUTHORIZED_KEYS"
+
+docker compose -f "$compose_file" up -d --build --wait --wait-timeout 90
+
+ssh-keyscan -T 5 -p "$SSH_TEST_PORT" 127.0.0.1 > "$tmp_dir/known_hosts" 2>/dev/null
+
+output="$(
+    ssh -F /dev/null \
+        -i "$tmp_dir/id_ed25519" \
+        -o IdentitiesOnly=yes \
+        -o BatchMode=yes \
+        -o PreferredAuthentications=publickey \
+        -o PasswordAuthentication=no \
+        -o KbdInteractiveAuthentication=no \
+        -o StrictHostKeyChecking=yes \
+        -o UserKnownHostsFile="$tmp_dir/known_hosts" \
+        -o ConnectTimeout=5 \
+        -o KexAlgorithms=curve25519-sha256 \
+        -p "$SSH_TEST_PORT" \
+        ssh-test@127.0.0.1 \
+        'printf "ssh-test-ok\\n"'
+)"
+
+if [ "$output" != "ssh-test-ok" ]; then
+    echo "Unexpected SSH command output: $output" >&2
+    exit 1
+fi
+
+echo "SSH container smoke test passed."
