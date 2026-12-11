@@ -11,7 +11,7 @@ the test public key is mounted separately at runtime.
 Run the same smoke test locally with Docker Compose and an OpenSSH client:
 
 ```sh
-./scripts/test-ssh-container.sh
+sh scripts/test-ssh-container.sh
 ```
 
 The test checks that the server offers `mlkem768x25519-sha256`, then makes
