@@ -106,4 +106,76 @@ ssh -Q kex | grep -Fx mlkem768x25519-sha256
 sh scripts/test-ssh-container.sh
 ```
 
-The conclusions above are based on upstream documentation and source inspection, not yet on live functional tests of the evaluated scanner tools. Before closing issue #2, validate those tools against local disposable SSH servers or endpoints explicitly authorized for testing. Record tool versions, exact commands, connection counts, JSON samples, and observed timeout/error behavior. No third-party systems should be scanned without authorization.
+## Scanner interoperability results
+
+The scanner checks are now exercised by `scripts/test-ssh-scanners.sh` against both disposable profiles. The CI job installs pinned versions of all three tools: `pqcscan 0.8.0` and `pqc 0.3.0` from release archives whose SHA-256 digests are checked, plus `ssh-audit 3.9.0` from PyPI. The test records the tool versions in the job log and validates the machine-readable output rather than relying on human-readable summaries.
+
+Exact probe commands used for each profile (with a temporary output/database path):
+
+```sh
+pqcscan ssh-scan -t 127.0.0.1:2222 -o pqcscan.json
+ssh-audit -jj --skip-rate-test 127.0.0.1:2222
+pqc --db pqc.db 127.0.0.1:2222 --json
+pqc --db pqc.db show snapshot SNAPSHOT_ID
+```
+
+Observed results:
+
+- **PQC-enabled profile:** `pqcscan` and `ssh-audit` both reported `mlkem768x25519-sha256` in the server's advertised KEX list. `pqc` recorded the same KEXINIT offer and recorded an Ed25519 host key with `PROVED_POSSESSION`, meaning its handshake signature verification succeeded.
+- **Classical-only profile:** all three tools reported the classical KEX offer and did not report ML-KEM as advertised. `pqc` again verified an Ed25519 host-key signature.
+- **Independent negotiation control:** the existing OpenSSH smoke test completed a real authenticated connection using `mlkem768x25519-sha256` against the PQC profile. Against the classical-only profile, an ML-KEM-only proposal failed specifically with “no matching key exchange method found”, while a separate `curve25519-sha256` connection succeeded.
+
+Representative structured evidence (volatile fields such as timestamps, addresses, fingerprints, and scan metadata omitted):
+
+```json
+// pqcscan 0.8.0
+{
+  "Ssh": {
+    "error": null,
+    "pqc_supported": true,
+    "pqc_algos": ["mlkem768x25519-sha256"]
+  }
+}
+
+// ssh-audit 3.9.0
+{
+  "kex": [
+    {"algorithm": "mlkem768x25519-sha256"}
+  ],
+  "key": [
+    {"algorithm": "ssh-ed25519"}
+  ],
+  "fingerprints": [
+    {"hostkey": "ssh-ed25519", "hash_alg": "SHA256"}
+  ]
+}
+
+// pqc 0.3.0 snapshot observations
+{
+  "role": "SSH_KEX",
+  "facts": {
+    "kind": "OFFER",
+    "row": "ssh-kexinit",
+    "selected": "ssh-kex:mlkem768x25519-sha256",
+    "outcome": "ADVERTISED"
+  }
+}
+{
+  "role": "SSH_HOST_KEY",
+  "facts": {
+    "kind": "KEY",
+    "algorithm": "ssh-key:ssh-ed25519",
+    "binding": "PROVED_POSSESSION"
+  }
+}
+```
+
+Interpretation and limits:
+
+- `pqcscan` makes one KEXINIT advertisement probe per target. It does not negotiate a KEX or verify a host-key signature. Its JSON result was validated for both positive and negative KEX advertisements; error-path semantics and fragmented KEXINIT handling remain open concerns from source review.
+- `ssh-audit` inventories KEX and host-key offers and retrieves a classical Ed25519 fingerprint in this fixture. `--skip-rate-test` disables its connection-rate test. Its host-key probe uses KEX methods implemented by ssh-audit itself; it does not prove ML-KEM negotiation and cannot provide equivalent host-key coverage for a hybrid-only server.
+- `pqc` records KEXINIT advertisements and performs a signature-verifying key exchange for each supported host-key type, capped at eight per endpoint, without sending authentication credentials. Its evidence model proves possession of the host key but does not expose the internally selected KEX as a separate negotiated-algorithm fact.
+- The scanner checks are unauthenticated. The separate OpenSSH smoke test deliberately uses a temporary test key and executes a remote command only to verify that the negotiated connection works.
+- These tests use one controlled Alpine OpenSSH implementation. Dropbear and other SSH implementations, hybrid-only servers, SNTRUP, alternative ML-KEM hybrids, ML-DSA host-key verification, malformed/fragmented packets, timeout paths, and exact per-tool connection counts remain follow-up coverage. No third-party systems are scanned.
+
+The functional results support the current recommendation: use `ssh-audit` for broad offer inventory, OpenSSH as the real-negotiation reference, keep `pqcscan` as an optional independent KEX advertisement cross-check, and treat `pqc` as a valuable signature-verification reference rather than a runtime dependency. No custom SSH protocol stack is justified by these tests.
