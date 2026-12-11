@@ -74,6 +74,13 @@ ruff format --check .
 pytest
 ```
 
+## Dependency updates
+
+Renovate manages Python and GitHub Actions dependencies. Its configuration
+targets `development`, pins GitHub Actions to immutable commit digests, and
+uses the dependency dashboard to coordinate updates. Dependency updates require
+normal CI and review; no automatic merging is enabled by default.
+
 ## Branches and releases
 
 - `development` is the default branch and integration target.
