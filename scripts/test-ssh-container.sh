@@ -38,7 +38,7 @@ cp "$tmp_dir/id_ed25519.pub" "$SSH_TEST_AUTHORIZED_KEYS"
 docker compose -f "$compose_file" up -d --build --wait --wait-timeout 90
 
 host_key="$(docker compose -f "$compose_file" exec -T sshd cat /etc/ssh/ssh_host_ed25519_key.pub)"
-printf '[127.0.0.1]:%s %s\\n' "$SSH_TEST_PORT" "$host_key" > "$tmp_dir/known_hosts"
+echo "[127.0.0.1]:$SSH_TEST_PORT $host_key" > "$tmp_dir/known_hosts"
 
 output="$(
     ssh -F /dev/null \
@@ -55,7 +55,7 @@ output="$(
         -o KexAlgorithms=mlkem768x25519-sha256 \
         -p "$SSH_TEST_PORT" \
         ssh-test@127.0.0.1 \
-        'printf "ssh-test-ok\\n"'
+        'printf ssh-test-ok'
 )"
 
 if [ "$output" != "ssh-test-ok" ]; then
