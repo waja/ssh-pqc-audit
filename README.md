@@ -72,6 +72,7 @@ Run the checks:
 ruff check .
 ruff format --check .
 pytest
+sh scripts/test-ssh-container.sh
 ```
 
 ## Dependency updates
