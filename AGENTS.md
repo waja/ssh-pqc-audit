@@ -59,6 +59,16 @@ ssh -Q kex | grep -Fx mlkem768x25519-sha256
 The test starts a disposable Alpine SSH server and removes it when the test
 finishes.
 
+The optional scanner interoperability test is run with:
+
+```bash
+sh scripts/test-ssh-scanners.sh
+```
+
+It additionally requires `pqcscan 0.8.0`, `ssh-audit 3.9.0`, and `pqc 0.3.0`.
+It runs only against the same disposable local SSH profiles and does not
+authenticate to the test server.
+
 Add focused tests for parsing, normalization, classification, and error handling
 when those components are introduced. Tests must not require access to public
 SSH servers; use deterministic fixtures or local test servers.
