@@ -21,8 +21,8 @@ attempt to implement a new SSH client or SSH protocol stack.
 
 A remote unauthenticated scan can observe, subject to server behavior:
 
-- Key-exchange algorithms advertised in the SSH identification and key-exchange
-  negotiation.
+- Key-exchange algorithms advertised in the `SSH_MSG_KEXINIT` negotiation,
+  separately from the SSH identification string.
 - Host-key algorithms advertised by the server.
 - The host-key algorithm and signature used in a completed key exchange.
 - Authentication methods listed by the server after an authentication failure.
@@ -55,7 +55,7 @@ must be verified during the tool-evaluation phase before integration.
 
 ## Development
 
-Python 3.11 or newer is the intended baseline.
+Python 3.13 or newer is the supported baseline.
 
 Create a virtual environment and install the development dependencies:
 
