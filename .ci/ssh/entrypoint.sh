@@ -35,7 +35,7 @@ effective_config="$(sshd -T -f /etc/ssh/sshd_config 2>&1)" || {
     echo "$effective_config" >&2
     exit 1
 }
-effective_kex="$(printf '%s\\n' "$effective_config" | sed -n 's/^kexalgorithms //p')"
+effective_kex="$(echo "$effective_config" | sed -n 's/^kexalgorithms //p')"
 case "$effective_kex" in
     *mlkem768x25519-sha256*) ;;
     *)
