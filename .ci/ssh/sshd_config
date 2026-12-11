@@ -4,6 +4,8 @@ ListenAddress 0.0.0.0
 
 HostKey /etc/ssh/ssh_host_ed25519_key
 
+KexAlgorithms mlkem768x25519-sha256,curve25519-sha256
+
 PubkeyAuthentication yes
 AuthenticationMethods publickey
 PasswordAuthentication no
@@ -12,8 +14,6 @@ PermitRootLogin no
 AllowUsers ssh-test
 AuthorizedKeysFile .ssh/authorized_keys
 StrictModes yes
-UsePAM no
 
 PrintMotd no
-PrintLastLog no
 LogLevel VERBOSE
