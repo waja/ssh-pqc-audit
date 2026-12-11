@@ -110,15 +110,18 @@ configuration uses `sshd_config` to include read-only drop-ins from
 `KexAlgorithms` setting. The generated test public key is mounted separately
 at runtime.
 
-Run the same smoke test locally with Docker Compose and an OpenSSH client:
+Run the same smoke test locally with Docker Engine, the Docker Compose plugin,
+and an OpenSSH client that supports `mlkem768x25519-sha256`:
 
 ```sh
+ssh -Q kex | grep -Fx mlkem768x25519-sha256
 sh scripts/test-ssh-container.sh
 ```
 
 The test runs two server profiles: a PQC-enabled profile that must complete a
 real key-authenticated connection with `mlkem768x25519-sha256`, and a
-classical-only profile that must reject an ML-KEM-only client proposal while
-still accepting a `curve25519-sha256` connection. Both profiles execute a
-remote command after successful negotiation. This tests both positive and
-negative PQC detection paths.
+classical-only profile that must reject an ML-KEM-only client proposal
+specifically because no matching KEX exists, while still accepting a
+`curve25519-sha256` connection. Both profiles execute a remote command after
+successful negotiation. The negative test checks the SSH diagnostic so that
+an unrelated connection failure cannot be mistaken for successful rejection.
