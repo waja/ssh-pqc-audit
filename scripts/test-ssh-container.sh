@@ -14,8 +14,13 @@ export SSH_TEST_PORT="${SSH_TEST_PORT:-2222}"
 export SSH_TEST_AUTHORIZED_KEYS="$tmp_dir/authorized_keys"
 
 cleanup() {
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        docker compose -f "$compose_file" logs --no-color || true
+    fi
     docker compose -f "$compose_file" down --volumes --remove-orphans || true
     rm -rf "$tmp_dir"
+    exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
