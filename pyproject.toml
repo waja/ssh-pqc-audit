@@ -7,7 +7,7 @@ name = "ssh-pqc-audit"
 version = "0.1.0"
 description = "Black-box auditing of Post-Quantum Cryptography support in SSH servers"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Environment :: Console",
@@ -23,6 +23,9 @@ dev = [
     "ruff>=0.11",
 ]
 
+[tool.setuptools]
+package-dir = {"" = "src"}
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
@@ -32,7 +35,7 @@ addopts = ["-ra"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
