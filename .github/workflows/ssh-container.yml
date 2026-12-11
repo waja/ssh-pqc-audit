@@ -41,7 +41,7 @@ jobs:
 
           curl -fsSLo "$RUNNER_TEMP/pqc.tar.gz" \
             https://github.com/recursiveascent/pqc/releases/download/v0.3.0/pqc-v0.3.0-x86_64-unknown-linux-musl.tar.gz
-          echo "a806ad6a8ada3ff9c92b1ac2c2e8b286d6a411cf91a130f079453ff6d6f639bb  $RUNNER_TEMP/pqc.tar.gz" | sha256sum --check
+          echo "2339c0ab249ebc0bf620155dd8d3142fc442a44f2d46bfef10302297e7376dc9  $RUNNER_TEMP/pqc.tar.gz" | sha256sum --check
           mkdir "$RUNNER_TEMP/pqc"
           tar -xzf "$RUNNER_TEMP/pqc.tar.gz" -C "$RUNNER_TEMP/pqc"
           install -m 0755 "$(find "$RUNNER_TEMP/pqc" -type f -name pqc -print -quit)" /usr/local/bin/pqc
