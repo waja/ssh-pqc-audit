@@ -92,7 +92,7 @@ A first disposable-server smoke-test pipeline is now included in the repository:
 
 - `.ci/ssh/Dockerfile` uses Alpine 3.25; the entrypoint installs `openssh-server` from the Alpine 3.25 repositories when the container starts, without pinning an exact patch release.
 - The entrypoint reports the installed OpenSSH version, generates ephemeral host keys, and validates the mounted server configuration. It does not impose an exact version check; the real client-side handshake test validates the required ML-KEM capability.
-- `.ci/ssh/sshd_config` is bind-mounted read-only. A generated test public key is mounted separately and copied into the test account's `authorized_keys`.
+- `.ci/ssh/sshd_config` contains only an `Include /etc/ssh/sshd_config.d/*.conf` directive. The shared server settings are mounted as `00-common.conf`; the selected profile is mounted as `10-kex.conf` and contains only its `KexAlgorithms` override. All configuration files are read-only. A generated test public key is mounted separately and copied into the test account's `authorized_keys`.
 - `scripts/test-ssh-container.sh` runs two disposable server profiles with Docker Compose: the PQC-enabled profile and a classical-only profile.
 - The PQC-enabled profile must complete a key-authenticated connection with `mlkem768x25519-sha256` and execute a remote command.
 - The classical-only profile must reject an ML-KEM-only client proposal, then successfully negotiate `curve25519-sha256` and execute a remote command.
