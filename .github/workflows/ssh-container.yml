@@ -3,8 +3,14 @@ name: SSH container integration
 on:
   push:
     branches:
-      - development
+      - "**"
   pull_request:
+    branches:
+      - development
+      - master
+  # PR runs use the workflow from the base branch.
+  # The push trigger above also validates feature-branch commits.
+  # workflow_dispatch:
   workflow_dispatch:
 
 permissions:
