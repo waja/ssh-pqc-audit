@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-for command in docker ssh ssh-keygen ssh-keyscan; do
+for command in docker ssh ssh-keygen; do
     if ! command -v "$command" >/dev/null 2>&1; then
         echo "Required command not found: $command" >&2
         exit 1
@@ -37,7 +37,8 @@ cp "$tmp_dir/id_ed25519.pub" "$SSH_TEST_AUTHORIZED_KEYS"
 
 docker compose -f "$compose_file" up -d --build --wait --wait-timeout 90
 
-ssh-keyscan -t ed25519 -T 5 -p "$SSH_TEST_PORT" 127.0.0.1 > "$tmp_dir/known_hosts" 2>/dev/null
+host_key="$(docker compose -f "$compose_file" exec -T sshd cat /etc/ssh/ssh_host_ed25519_key.pub)"
+printf '[127.0.0.1]:%s %s\\n' "$SSH_TEST_PORT" "$host_key" > "$tmp_dir/known_hosts"
 
 output="$(
     ssh -F /dev/null \
