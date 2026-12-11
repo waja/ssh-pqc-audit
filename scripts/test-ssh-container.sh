@@ -37,7 +37,7 @@ cp "$tmp_dir/id_ed25519.pub" "$SSH_TEST_AUTHORIZED_KEYS"
 
 docker compose -f "$compose_file" up -d --build --wait --wait-timeout 90
 
-ssh-keyscan -T 5 -p "$SSH_TEST_PORT" 127.0.0.1 > "$tmp_dir/known_hosts" 2>/dev/null
+ssh-keyscan -t ed25519 -T 5 -p "$SSH_TEST_PORT" 127.0.0.1 > "$tmp_dir/known_hosts" 2>/dev/null
 
 output="$(
     ssh -F /dev/null \
