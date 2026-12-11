@@ -58,5 +58,5 @@ proved_keys = [
     and item["facts"].get("binding") == "PROVED_POSSESSION"
 ]
 assert proved_keys, "pqc did not record a host key with a verified handshake signature"
-assert any(key["algorithm"] == "ssh-ed25519" for key in proved_keys), proved_keys
+assert any(key["algorithm"] == "ssh-key:ssh-ed25519" for key in proved_keys), proved_keys
 print(f"pqc: advertised KEX recorded and Ed25519 host-key signature verified for {profile} profile")
