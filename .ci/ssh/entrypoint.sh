@@ -30,12 +30,18 @@ mkdir -p /run/sshd
 
 sshd -t -f /etc/ssh/sshd_config
 
-effective_kex="$(sshd -T -f /etc/ssh/sshd_config | awk '$1 == "kexalgorithms" {$1 = ""; sub(/^ /, ""); print}')"
+effective_config="$(sshd -T -f /etc/ssh/sshd_config 2>&1)" || {
+    echo "Unable to evaluate the effective sshd configuration:" >&2
+    echo "$effective_config" >&2
+    exit 1
+}
+effective_kex="$(printf '%s\\n' "$effective_config" | sed -n 's/^kexalgorithms //p')"
 case "$effective_kex" in
     *mlkem768x25519-sha256*) ;;
     *)
         echo "The effective sshd configuration does not offer mlkem768x25519-sha256." >&2
         echo "Effective KEX algorithms: $effective_kex" >&2
+        echo "$effective_config" >&2
         exit 1
         ;;
 esac
