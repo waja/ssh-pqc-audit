@@ -1,3 +1,91 @@
 # SSH PQC Audit
 
-Blackbox auditing of Post-Quantum Cryptography support in SSH servers.
+A black-box auditor for Post-Quantum Cryptography (PQC) support in SSH servers.
+
+The project aims to assess SSH servers from an external scanner. It should reuse
+mature tools and protocol implementations wherever practical; it is **not** an
+attempt to implement a new SSH client or SSH protocol stack.
+
+## Goals
+
+- Inspect SSH algorithm capabilities visible during unauthenticated connections.
+- Distinguish algorithms that are advertised from algorithms actually negotiated.
+- Assess key exchange and server host authentication separately.
+- Describe user-authentication capabilities only to the extent that the SSH
+  protocol makes them observable without credentials.
+- Produce machine-readable results that can be compared across scans.
+- Keep scans non-invasive by default and require explicit opt-in for probes that
+  attempt authentication-related interactions.
+
+## Black-box boundaries
+
+A remote unauthenticated scan can observe, subject to server behavior:
+
+- Key-exchange algorithms advertised in the SSH identification and key-exchange
+  negotiation.
+- Host-key algorithms advertised by the server.
+- The host-key algorithm and signature used in a completed key exchange.
+- Authentication methods listed by the server after an authentication failure.
+
+A remote scan **cannot** enumerate the server's `authorized_keys`, inspect local
+host-key files, identify all keys configured for individual users, or prove which
+user key would successfully authenticate. Those require server-side access or a
+controlled authentication test with a known account and test key.
+
+Public-key authentication has protocol-level probes, but their results are
+context-dependent and may disclose account or key acceptance information. Such
+probes must be optional, clearly labelled, and never run against targets without
+authorization. The default scan must not submit credentials or attempt a login.
+
+## Tooling strategy
+
+Prefer existing, maintained tools and protocol implementations. Initial
+candidates for evaluation include:
+
+- [pqcutils / pqcscan](https://github.com/anvilsecure/pqcutils) for PQC-oriented
+  transport and algorithm checks.
+- [ssh-audit](https://github.com/jtesta/ssh-audit) for SSH algorithm and
+  configuration analysis.
+- [OpenSSH](https://www.openssh.com/) as a reference client for controlled
+  negotiation tests.
+
+These are candidates, not yet fixed runtime dependencies. Their current
+capabilities, output formats, supported algorithms, and version requirements
+must be verified during the tool-evaluation phase before integration.
+
+## Development
+
+Python 3.11 or newer is the intended baseline.
+
+Create a virtual environment and install the development dependencies:
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+Run the checks:
+
+```bash
+ruff check .
+ruff format --check .
+pytest
+```
+
+## Branches and releases
+
+- `development` is the default branch and integration target.
+- `master` contains published stable releases only.
+- Development changes enter through pull requests targeting `development`.
+- Releases are prepared from `development` and merged into `master` only after
+  publication, following the project's documented release process.
+
+The project uses Semantic Versioning (MAJOR.MINOR.PATCH).
+
+## Status
+
+Early project setup. No scanner implementation or stable output schema exists
+yet. See the [open issues](https://github.com/waja/ssh-pqc-audit/issues) for the
+tool evaluation and implementation plan.
