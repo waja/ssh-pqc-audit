@@ -44,7 +44,8 @@ observations = result["data"]["observations"]
 offers = [
     item["facts"]["selected"]
     for item in observations
-    if item["role"] == "SSH_KEX"
+    if item["locator"] == "127.0.0.1:2222"
+    and item["role"] == "SSH_KEX"
     and item["facts"].get("kind") == "OFFER"
     and item["facts"].get("row") == "ssh-kexinit"
 ]
@@ -53,7 +54,8 @@ assert f"ssh-kex:{classical}" in offers, offers
 proved_keys = [
     item["facts"]
     for item in observations
-    if item["role"] == "SSH_HOST_KEY"
+    if item["locator"] == "127.0.0.1:2222"
+    and item["role"] == "SSH_HOST_KEY"
     and item["facts"].get("kind") == "KEY"
     and item["facts"].get("binding") == "PROVED_POSSESSION"
 ]
