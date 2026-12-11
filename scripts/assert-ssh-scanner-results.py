@@ -33,9 +33,9 @@ audit_keys = [entry["algorithm"] for entry in audit["key"]]
 assert (expected in audit_kex) is expect_pqc, audit_kex
 assert classical in audit_kex, audit_kex
 assert "ssh-ed25519" in audit_keys, audit_keys
-assert any(
-    fp["hostkey"] == "ssh-ed25519" for fp in audit["fingerprints"]
-), audit.get("fingerprints")
+assert any(fp["hostkey"] == "ssh-ed25519" for fp in audit["fingerprints"]), audit.get(
+    "fingerprints"
+)
 print(f"ssh-audit: advertised KEX and Ed25519 host-key fingerprint match {profile} profile")
 
 # pqc: independently record KEXINIT offers and verify a host-key signature.
