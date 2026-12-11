@@ -88,4 +88,15 @@ Upstream: [pqc](https://github.com/recursiveascent/pqc), [reference documentatio
 
 ## Functional validation plan
 
-The conclusions above are based on upstream documentation and source inspection, not yet on live functional tests. Before closing issue #2, validate the recommended commands against local disposable SSH servers or endpoints explicitly authorized for testing. Record tool versions, exact commands, connection counts, JSON samples, and observed timeout/error behavior. No third-party systems should be scanned without authorization.
+A first disposable-server smoke-test pipeline is now included in the repository:
+
+- `.ci/ssh/Dockerfile` uses Alpine 3.25; the entrypoint installs `openssh-server` when the container starts.
+- The entrypoint checks for OpenSSH 10.6p2, generates ephemeral host keys, validates the mounted server configuration, and verifies that the effective KEX list includes `mlkem768x25519-sha256`.
+- `.ci/ssh/sshd_config` is bind-mounted read-only. A generated test public key is mounted separately and copied into the test account's `authorized_keys`.
+- `scripts/test-ssh-container.sh` starts the service with Docker Compose, obtains its host key, and makes a real key-authenticated SSH connection that executes a short remote command.
+- The smoke test uses the runner's SSH client with an explicit classical KEX (`curve25519-sha256`) so it does not depend on the runner's OpenSSH version. It does not yet prove a PQ-hybrid client handshake; that is the next test layer.
+- No client configuration file is mounted or modified. The test uses `ssh -F /dev/null` and explicit options to avoid host-specific client configuration.
+
+The workflow is defined in `.github/workflows/ssh-container.yml`. GitHub Actions only makes a newly added workflow available for pull-request runs after the workflow exists on the base branch, so the first hosted run may require this workflow to land on `development`. Until then, run the same smoke test locally with Docker and an OpenSSH client using `sh scripts/test-ssh-container.sh`.
+
+The conclusions above are based on upstream documentation and source inspection, not yet on live functional tests of the evaluated scanner tools. Before closing issue #2, validate those tools against local disposable SSH servers or endpoints explicitly authorized for testing. Record tool versions, exact commands, connection counts, JSON samples, and observed timeout/error behavior. No third-party systems should be scanned without authorization.
