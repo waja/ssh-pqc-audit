@@ -48,8 +48,16 @@ pytest
 sh scripts/test-ssh-container.sh
 ```
 
-The SSH container smoke test requires Docker Compose and a local OpenSSH client.
-It starts a disposable Alpine test server and removes it when the test finishes.
+The SSH container smoke test requires Docker Engine with the Docker Compose
+plugin and an OpenSSH client whose `ssh -Q kex` output includes
+`mlkem768x25519-sha256`. Check the capability with:
+
+```bash
+ssh -Q kex | grep -Fx mlkem768x25519-sha256
+```
+
+The test starts a disposable Alpine SSH server and removes it when the test
+finishes.
 
 Add focused tests for parsing, normalization, classification, and error handling
 when those components are introduced. Tests must not require access to public
