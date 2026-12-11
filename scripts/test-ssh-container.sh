@@ -30,8 +30,7 @@ ssh-keygen -q -t ed25519 -N "" -C ssh-pqc-audit-ci -f "$tmp_dir/id_ed25519"
 cp "$tmp_dir/id_ed25519.pub" "$SSH_TEST_AUTHORIZED_KEYS"
 
 run_server() {
-    config="$1"
-    export SSH_TEST_SSHD_CONFIG="$config"
+    export SSH_TEST_KEX_CONFIG="$1"
     docker compose -f "$compose_file" up -d --build --wait --wait-timeout 90
     host_key="$(docker compose -f "$compose_file" exec -T sshd cat /etc/ssh/ssh_host_ed25519_key.pub)"
     printf '[127.0.0.1]:%s %s\n' "$SSH_TEST_PORT" "$host_key" > "$tmp_dir/known_hosts"
@@ -67,7 +66,7 @@ if ! ssh -Q kex | grep -Fxq "mlkem768x25519-sha256"; then
 fi
 
 echo "Testing PQC-enabled server profile..."
-run_server "./sshd_config"
+run_server "./sshd_config-pqc.conf"
 output="$(ssh_command "mlkem768x25519-sha256")"
 if [ "$output" != "ssh-test-ok" ]; then
     echo "Unexpected PQC test output: $output" >&2
@@ -77,7 +76,7 @@ echo "PQC-enabled profile passed: ML-KEM hybrid KEX negotiated and command execu
 stop_server
 
 echo "Testing classical-only server profile..."
-run_server "./sshd_config-classical"
+run_server "./sshd_config-classical.conf"
 
 if ssh_command "mlkem768x25519-sha256" >"$tmp_dir/pqc-output" 2>"$tmp_dir/pqc-error"; then
     echo "The classical-only server unexpectedly accepted an ML-KEM-only client proposal." >&2
