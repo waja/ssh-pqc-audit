@@ -21,4 +21,4 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run SSH container smoke test
-        run: ./scripts/test-ssh-container.sh
+        run: sh ./scripts/test-ssh-container.sh
