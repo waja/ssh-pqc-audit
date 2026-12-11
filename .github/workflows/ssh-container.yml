@@ -49,6 +49,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ssh-audit-venv"
           "$RUNNER_TEMP/ssh-audit-venv/bin/pip" install --disable-pip-version-check "ssh-audit==3.9.0"
           echo "$RUNNER_TEMP/ssh-audit-venv/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/ssh-audit-venv/bin:$PATH"
 
           pqcscan --version
           pqc --version
