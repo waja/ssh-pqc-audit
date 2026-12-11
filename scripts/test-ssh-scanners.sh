@@ -71,11 +71,13 @@ run_profile() {
             exit 1
             ;;
     esac
+    snapshot_id="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["meta"]["snapshot_id"])' "$tmp_dir/pqc-$profile.json")"
+    pqc --db "$tmp_dir/pqc-$profile.db" show snapshot "$snapshot_id" >"$tmp_dir/pqc-snapshot-$profile.json"
 
     python3 scripts/assert-ssh-scanner-results.py "$profile" \
         "$tmp_dir/pqcscan-$profile.json" \
         "$tmp_dir/ssh-audit-$profile.json" \
-        "$tmp_dir/pqc-$profile.json"
+        "$tmp_dir/pqc-snapshot-$profile.json"
 
     docker compose -f "$compose_file" down --volumes --remove-orphans
 }
