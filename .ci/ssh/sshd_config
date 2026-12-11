@@ -1,0 +1,19 @@
+Port 22
+AddressFamily inet
+ListenAddress 0.0.0.0
+
+HostKey /etc/ssh/ssh_host_ed25519_key
+
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers ssh-test
+AuthorizedKeysFile .ssh/authorized_keys
+StrictModes yes
+UsePAM no
+
+PrintMotd no
+PrintLastLog no
+LogLevel VERBOSE
