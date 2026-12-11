@@ -49,9 +49,13 @@ candidates for evaluation include:
 - [OpenSSH](https://www.openssh.com/) as a reference client for controlled
   negotiation tests.
 
-These are candidates, not yet fixed runtime dependencies. Their current
-capabilities, output formats, supported algorithms, and version requirements
-must be verified during the tool-evaluation phase before integration.
+These remain optional external tools, not fixed runtime dependencies. Their
+capabilities, output formats, and limitations are compared in
+[docs/tooling.md](docs/tooling.md), including controlled tests against the
+disposable SSH server profiles. The current recommendation is to use
+`ssh-audit` for offer inventory, OpenSSH as the negotiation reference,
+`pqcscan` as an optional KEX advertisement cross-check, and `pqc` as a
+signature-verification reference.
 
 ## Development
 
@@ -94,9 +98,11 @@ The project uses Semantic Versioning (MAJOR.MINOR.PATCH).
 
 ## Status
 
-Early project setup. No scanner implementation or stable output schema exists
-yet. See the [open issues](https://github.com/waja/ssh-pqc-audit/issues) for the
-tool evaluation and implementation plan.
+Early project setup. The existing-tool evaluation and initial controlled
+interoperability tests are complete; no scanner implementation or stable
+project output schema exists yet. See the
+[open issues](https://github.com/waja/ssh-pqc-audit/issues) for the remaining
+implementation plan.
 
 
 ## SSH integration test
@@ -125,3 +131,15 @@ specifically because no matching KEX exists, while still accepting a
 `curve25519-sha256` connection. Both profiles execute a remote command after
 successful negotiation. The negative test checks the SSH diagnostic so that
 an unrelated connection failure cannot be mistaken for successful rejection.
+
+
+### Scanner interoperability test
+
+The CI pipeline also runs `scripts/test-ssh-scanners.sh` against both server
+profiles using pinned versions of `pqcscan`, `ssh-audit`, and `pqc`.
+This validates advertised KEX results, classical host-key fingerprint
+collection, and `pqc`'s successful Ed25519 host-key signature verification.
+The scanner test itself is unauthenticated; only the separate OpenSSH
+negotiation smoke test uses the temporary test key. See
+[docs/tooling.md](docs/tooling.md) for exact versions, commands, representative
+JSON evidence, results, and remaining coverage gaps.
