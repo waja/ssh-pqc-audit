@@ -29,8 +29,8 @@ A remote unauthenticated scan can observe, subject to server behavior:
 
 A remote scan **cannot** enumerate the server's `authorized_keys`, inspect local
 host-key files, identify all keys configured for individual users, or prove which
-user key would successfully authenticate. Those require server-side access or a
-controlled authentication test with a known account and test key.
+user key would successfully authenticate. Those require server-side access or
+a controlled authentication test with a known account and test key.
 
 Public-key authentication has protocol-level probes, but their results are
 context-dependent and may disclose account or key acceptance information. Such
@@ -101,8 +101,9 @@ tool evaluation and implementation plan.
 
 ## SSH integration test
 
-The CI pipeline starts a disposable Alpine 3.25 container with OpenSSH 10.6p2.
-The entrypoint installs the server when the container starts. The server
+The CI pipeline starts a disposable Alpine 3.25 container. The entrypoint
+installs the OpenSSH server package from the Alpine 3.25 repositories when the
+container starts, without pinning an exact OpenSSH patch release. The server
 configuration is bind-mounted from `.ci/ssh/sshd_config`, and the generated
 test public key is mounted separately at runtime.
 
