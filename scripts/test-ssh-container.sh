@@ -33,7 +33,12 @@ run_server() {
     export SSH_TEST_KEX_CONFIG="$1"
     docker compose -f "$compose_file" up -d --build --wait --wait-timeout 90
     host_key="$(docker compose -f "$compose_file" exec -T sshd cat /etc/ssh/ssh_host_ed25519_key.pub)"
-    printf '[127.0.0.1]:%s %s\n' "$SSH_TEST_PORT" "$host_key" > "$tmp_dir/known_hosts"
+    if [ "$SSH_TEST_PORT" -eq 22 ]; then
+        known_hosts_host="127.0.0.1"
+    else
+        known_hosts_host="[127.0.0.1]:$SSH_TEST_PORT"
+    fi
+    printf '%s %s\n' "$known_hosts_host" "$host_key" > "$tmp_dir/known_hosts"
 }
 
 stop_server() {
@@ -82,7 +87,12 @@ if ssh_command "mlkem768x25519-sha256" >"$tmp_dir/pqc-output" 2>"$tmp_dir/pqc-er
     echo "The classical-only server unexpectedly accepted an ML-KEM-only client proposal." >&2
     exit 1
 fi
-echo "Classical-only profile correctly rejected an ML-KEM-only client proposal."
+if ! grep -Eq 'no matching key exchange method found' "$tmp_dir/pqc-error"; then
+    echo "The ML-KEM-only connection failed for a reason other than a KEX mismatch:" >&2
+    cat "$tmp_dir/pqc-error" >&2
+    exit 1
+fi
+echo "Classical-only profile correctly rejected an ML-KEM-only client proposal due to no matching KEX."
 
 output="$(ssh_command "curve25519-sha256")"
 if [ "$output" != "ssh-test-ok" ]; then
