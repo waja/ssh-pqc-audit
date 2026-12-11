@@ -104,8 +104,11 @@ tool evaluation and implementation plan.
 The CI pipeline starts a disposable Alpine 3.25 container. The entrypoint
 installs the OpenSSH server package from the Alpine 3.25 repositories when the
 container starts, without pinning an exact OpenSSH patch release. The server
-configuration is bind-mounted from `.ci/ssh/sshd_config`, and the generated
-test public key is mounted separately at runtime.
+configuration uses `sshd_config` to include read-only drop-ins from
+`/etc/ssh/sshd_config.d/`. Shared server settings live in
+`sshd_config-common.conf`; each profile contributes only its
+`KexAlgorithms` setting. The generated test public key is mounted separately
+at runtime.
 
 Run the same smoke test locally with Docker Compose and an OpenSSH client:
 
