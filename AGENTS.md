@@ -29,7 +29,7 @@ gap cannot reasonably be addressed by an existing maintained tool.
 
 ## Tooling
 
-- Python 3.11+.
+- Python 3.13+.
 - Use `pyproject.toml` as the authoritative Python project and tool configuration.
 - Reuse external tools through stable command-line interfaces or supported
   libraries after verifying their current capabilities and licensing.
