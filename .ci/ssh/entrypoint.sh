@@ -24,6 +24,7 @@ install -m 0600 -o ssh-test -g ssh-test \
     /run/ssh-test/authorized_keys /home/ssh-test/.ssh/authorized_keys
 
 ssh-keygen -A
+passwd -d ssh-test >/dev/null
 mkdir -p /run/sshd
 
 sshd -t -f /etc/ssh/sshd_config
