@@ -15,10 +15,10 @@ export SSH_TEST_AUTHORIZED_KEYS="$tmp_dir/authorized_keys"
 
 cleanup() {
     status=$?
-    docker compose -f "$compose_file" down --volumes --remove-orphans || true
     if [ "$status" -ne 0 ]; then
         docker compose -f "$compose_file" logs --no-color || true
     fi
+    docker compose -f "$compose_file" down --volumes --remove-orphans || true
     rm -rf "$tmp_dir"
     exit "$status"
 }
