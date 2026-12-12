@@ -15,10 +15,16 @@ mkdir -p "$evidence_dir"
 export SSH_TEST_PORT="${SSH_TEST_PORT:-2222}"
 export SSH_TEST_AUTHORIZED_KEYS="$tmp_dir/authorized_keys"
 
+ssh_audit_version="$(ssh-audit --version 2>&1)" || {
+    echo "Unable to determine ssh-audit version:" >&2
+    echo "$ssh_audit_version" >&2
+    exit 1
+}
+
 {
     echo "pqcscan: $(pqcscan --version 2>&1)"
     echo "pqc: $(pqc --version 2>&1)"
-    echo "ssh-audit: $(python3 -c 'from importlib.metadata import version; print(version("ssh-audit"))')"
+    echo "ssh-audit: $ssh_audit_version"
     echo "python: $(python3 --version 2>&1)"
     echo "endpoint: 127.0.0.1:$SSH_TEST_PORT"
 } >"$evidence_dir/tool-versions.txt"
