@@ -45,7 +45,29 @@ Run the repository checks documented in `README.md`:
 ruff check .
 ruff format --check .
 pytest
+sh scripts/test-ssh-container.sh
 ```
+
+The SSH container smoke test requires Docker Engine with the Docker Compose
+plugin and an OpenSSH client whose `ssh -Q kex` output includes
+`mlkem768x25519-sha256`. Check the capability with:
+
+```bash
+ssh -Q kex | grep -Fx mlkem768x25519-sha256
+```
+
+The test starts a disposable Alpine SSH server and removes it when the test
+finishes.
+
+The optional scanner interoperability test is run with:
+
+```bash
+sh scripts/test-ssh-scanners.sh
+```
+
+It additionally requires `pqcscan 0.8.0`, `ssh-audit 3.9.0`, and `pqc 0.3.0`.
+It runs only against the same disposable local SSH profiles and does not
+authenticate to the test server.
 
 Add focused tests for parsing, normalization, classification, and error handling
 when those components are introduced. Tests must not require access to public
