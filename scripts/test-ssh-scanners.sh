@@ -15,9 +15,22 @@ mkdir -p "$evidence_dir"
 export SSH_TEST_PORT="${SSH_TEST_PORT:-2222}"
 export SSH_TEST_AUTHORIZED_KEYS="$tmp_dir/authorized_keys"
 
-ssh_audit_version="$(ssh-audit --version 2>&1)" || {
-    echo "Unable to determine ssh-audit version:" >&2
-    echo "$ssh_audit_version" >&2
+ssh_audit_executable="$(command -v ssh-audit)"
+ssh_audit_shebang="$(head -n 1 "$ssh_audit_executable")"
+case "$ssh_audit_shebang" in
+    '#!'*) ssh_audit_interpreter="${ssh_audit_shebang#\#!}" ;;
+    *) echo "Unable to determine ssh-audit interpreter from $ssh_audit_executable" >&2; exit 1 ;;
+esac
+case "$ssh_audit_interpreter" in
+    /usr/bin/env\ *)
+        ssh_audit_interpreter="$(command -v "${ssh_audit_interpreter##* }")" || {
+            echo "Unable to resolve ssh-audit interpreter: $ssh_audit_shebang" >&2
+            exit 1
+        }
+        ;;
+esac
+ssh_audit_version="$("$ssh_audit_interpreter" -c 'from importlib.metadata import version; print(version("ssh-audit"))')" || {
+    echo "Unable to determine ssh-audit version using $ssh_audit_interpreter" >&2
     exit 1
 }
 
