@@ -1,0 +1,70 @@
+name: SSH container integration
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - development
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ssh-container:
+    name: Alpine OpenSSH container
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run SSH negotiation smoke test
+        run: sh ./scripts/test-ssh-container.sh
+
+      - name: Install pinned scanner tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/scanners"
+
+          curl -fsSLo "$RUNNER_TEMP/pqcscan.tar.gz" \
+            https://github.com/anvilsecure/pqcutils/releases/download/0.8.0/pqcscan-0.8.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "4a1e5dac843be4c3812492f655c82d186bce733ac61c853fcebc0aae6134f0ab  $RUNNER_TEMP/pqcscan.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/pqcscan"
+          tar -xzf "$RUNNER_TEMP/pqcscan.tar.gz" -C "$RUNNER_TEMP/pqcscan"
+          install -m 0755 "$(find "$RUNNER_TEMP/pqcscan" -type f -name pqcscan -print -quit)" /usr/local/bin/pqcscan
+
+          curl -fsSLo "$RUNNER_TEMP/pqc.tar.gz" \
+            https://github.com/recursiveascent/pqc/releases/download/v0.3.0/pqc-v0.3.0-x86_64-unknown-linux-musl.tar.gz
+          echo "2339c0ab249ebc0bf620155dd8d3142fc442a44f2d46bfef10302297e7376dc9  $RUNNER_TEMP/pqc.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/pqc"
+          tar -xzf "$RUNNER_TEMP/pqc.tar.gz" -C "$RUNNER_TEMP/pqc"
+          install -m 0755 "$(find "$RUNNER_TEMP/pqc" -type f -name pqc -print -quit)" /usr/local/bin/pqc
+
+          python3 -m venv "$RUNNER_TEMP/ssh-audit-venv"
+          "$RUNNER_TEMP/ssh-audit-venv/bin/pip" install --disable-pip-version-check "ssh-audit==3.9.0"
+          echo "$RUNNER_TEMP/ssh-audit-venv/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/ssh-audit-venv/bin:$PATH"
+
+          pqcscan --version
+          pqc --version
+          "$RUNNER_TEMP/ssh-audit-venv/bin/python" -c "from importlib.metadata import version; print(version('ssh-audit'))"
+
+      - name: Run scanner interoperability tests
+        env:
+          SSH_TEST_EVIDENCE_DIR: ${{ runner.temp }}/ssh-scanner-evidence
+        run: sh ./scripts/test-ssh-scanners.sh
+
+      - name: Upload scanner evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ssh-scanner-evidence
+          path: ${{ runner.temp }}/ssh-scanner-evidence/
+          if-no-files-found: warn
+          retention-days: 14
